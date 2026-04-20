@@ -1,0 +1,192 @@
+
+
+import java.util.ArrayList;
+import java.util.List;
+
+class Person {
+    private String name;
+    private int    age;
+
+    // Constructor
+    public Person(String name, int age) {
+        this.name = name;
+        this.age  = age;
+    }
+
+    // Getters
+    public String getName() { return name; }
+    public int    getAge()  { return age;  }
+
+    // Setters
+    public void setName(String name) { this.name = name; }
+    public void setAge(int age)      { this.age  = age;  }
+
+    // Display — overridden in sub-classes
+    public void displayInfo() {
+        System.out.println("  Name : " + name);
+        System.out.println("  Age  : " + age + " years");
+    }
+}
+
+
+class Student extends Person {
+    private int    rollNumber;
+    private double marks;        // out of 100
+    private String grade;
+
+    // Constructor
+    public Student(String name, int age, int rollNumber, double marks) {
+        super(name, age);           // call Person constructor
+        this.rollNumber = rollNumber;
+        this.marks      = marks;
+        this.grade      = calculateGrade(marks);
+    }
+
+    // Getters
+    public int    getRollNumber() { return rollNumber; }
+    public double getMarks()      { return marks;      }
+    public String getGrade()      { return grade;      }
+
+    // Setters
+    public void setMarks(double marks) {
+        this.marks = marks;
+        this.grade = calculateGrade(marks);
+    }
+
+    // Grade computation helper
+    private String calculateGrade(double marks) {
+        if      (marks >= 90) return "O  (Outstanding)";
+        else if (marks >= 75) return "A  (Excellent)";
+        else if (marks >= 60) return "B  (Good)";
+        else if (marks >= 50) return "C  (Average)";
+        else if (marks >= 40) return "D  (Pass)";
+        else                  return "F  (Fail)";
+    }
+
+    // Display — calls super, then adds own fields
+    @Override
+    public void displayInfo() {
+        super.displayInfo();
+        System.out.println("  Roll No : " + rollNumber);
+        System.out.printf ("  Marks   : %.2f / 100%n", marks);
+        System.out.println("  Grade   : " + grade);
+    }
+}
+
+
+class GraduateStudent extends Student {
+    private String specialization;
+    private String thesisTitle;
+    private String advisor;
+
+    // Constructor
+    public GraduateStudent(String name, int age, int rollNumber,
+                           double marks, String specialization,
+                           String thesisTitle, String advisor) {
+        super(name, age, rollNumber, marks);   // call Student constructor
+        this.specialization = specialization;
+        this.thesisTitle    = thesisTitle;
+        this.advisor        = advisor;
+    }
+
+    // Getters
+    public String getSpecialization() { return specialization; }
+    public String getThesisTitle()    { return thesisTitle;    }
+    public String getAdvisor()        { return advisor;        }
+
+    // Display — full chain: Person → Student → GraduateStudent
+    @Override
+    public void displayInfo() {
+        super.displayInfo();
+        System.out.println("  Specialization : " + specialization);
+        System.out.println("  Thesis Title   : " + thesisTitle);
+        System.out.println("  Advisor        : " + advisor);
+    }
+}
+
+public class StudentManagementSystem {
+
+    // Utility: print a section header
+    static void header(String title) {
+        System.out.println("\n╔══════════════════════════════════════════╗");
+        System.out.printf ("║  %-40s║%n", title);
+        System.out.println("╚══════════════════════════════════════════╝");
+    }
+
+    // Utility: print a divider
+    static void divider() {
+        System.out.println("  ──────────────────────────────────────────");
+    }
+
+    public static void main(String[] args) {
+
+        // ── 1. Create Person objects ──────────────────
+        header("1. PERSON RECORDS");
+        List<Person> persons = new ArrayList<>();
+        persons.add(new Person("Alice Johnson", 18));
+        persons.add(new Person("Bob Smith",     20));
+
+        int count = 1;
+        for (Person p : persons) {
+            System.out.println("\n  Person #" + count++);
+            divider();
+            p.displayInfo();
+        }
+
+        // ── 2. Create Student objects ─────────────────
+        header("2. UNDERGRADUATE STUDENT RECORDS");
+        List<Student> students = new ArrayList<>();
+        students.add(new Student("Carol White",  19, 1001, 82.5));
+        students.add(new Student("David Brown",  21, 1002, 55.0));
+        students.add(new Student("Eva Green",    20, 1003, 91.0));
+
+        count = 1;
+        for (Student s : students) {
+            System.out.println("\n  Student #" + count++);
+            divider();
+            s.displayInfo();
+        }
+
+        // ── 3. Create GraduateStudent objects ─────────
+        header("3. GRADUATE STUDENT RECORDS");
+        List<GraduateStudent> grads = new ArrayList<>();
+        grads.add(new GraduateStudent(
+                "Frank Miller", 24, 2001, 88.0,
+                "Machine Learning",
+                "Deep Learning for Medical Imaging",
+                "Prof. Sarah Connor"));
+        grads.add(new GraduateStudent(
+                "Grace Lee", 26, 2002, 76.5,
+                "Cybersecurity",
+                "Intrusion Detection Using AI",
+                "Prof. Alan Turing"));
+
+        count = 1;
+        for (GraduateStudent gs : grads) {
+            System.out.println("\n  Graduate Student #" + count++);
+            divider();
+            gs.displayInfo();
+        }
+
+        // ── 4. Polymorphism demo ──────────────────────
+        header("4. POLYMORPHISM — unified Person list");
+        List<Person> all = new ArrayList<>();
+        all.add(new Person("Hank Aaron", 17));
+        all.add(new Student("Iris Blue", 20, 3001, 63.0));
+        all.add(new GraduateStudent(
+                "Jack Nolan", 28, 4001, 94.5,
+                "Quantum Computing",
+                "Quantum Error Correction Codes",
+                "Prof. Richard Feynman"));
+
+        count = 1;
+        for (Person p : all) {
+            System.out.println("\n  Record #" + count + " [" + p.getClass().getSimpleName() + "]");
+            divider();
+            p.displayInfo();   // runtime dispatch → correct override
+            count++;
+        }
+
+        System.out.println("\n  ✔  All records displayed successfully.\n");
+    }
+}
