@@ -1,0 +1,308 @@
+
+
+import java.util.ArrayList;
+import java.util.Scanner;
+
+
+class Book {
+    private static int idCounter = 1001;      // auto-increment ID
+
+    private int    bookId;
+    private String title;
+    private String author;
+    private String genre;
+    private int    year;
+    private boolean isAvailable;              // true = on shelf, false = issued
+
+    // Constructor
+    public Book(String title, String author, String genre, int year) {
+        this.bookId      = idCounter++;
+        this.title       = title;
+        this.author      = author;
+        this.genre       = genre;
+        this.year        = year;
+        this.isAvailable = true;              // available by default
+    }
+
+ 
+    public int     getBookId()      { return bookId;      }
+    public String  getTitle()       { return title;       }
+    public String  getAuthor()      { return author;      }
+    public String  getGenre()       { return genre;       }
+    public int     getYear()        { return year;        }
+    public boolean isAvailable()    { return isAvailable; }
+
+    public void setAvailable(boolean available) { this.isAvailable = available; }
+
+    public void displayRow() {
+        System.out.printf("  %-6d %-35s %-22s %-18s %-6d %s%n",
+                bookId,
+                truncate(title,  34),
+                truncate(author, 21),
+                truncate(genre,  17),
+                year,
+                isAvailable ? "✔  Available" : "✘  Issued");
+    }
+
+    // helper: keeps table columns tidy
+    private String truncate(String s, int max) {
+        return s.length() > max ? s.substring(0, max - 1) + "…" : s;
+    }
+
+    @Override
+    public String toString() {
+        return String.format("Book[%d] \"%s\" by %s", bookId, title, author);
+    }
+}
+
+class Library {
+
+    private ArrayList<Book> books = new ArrayList<>();   // dynamic list
+    private String libraryName;
+
+    // Constructor
+    public Library(String libraryName) {
+        this.libraryName = libraryName;
+    }
+
+
+    private void printTableHeader() {
+        System.out.println();
+        System.out.println("  " + "─".repeat(105));
+        System.out.printf("  %-6s %-35s %-22s %-18s %-6s %s%n",
+                "ID", "Title", "Author", "Genre", "Year", "Status");
+        System.out.println("  " + "─".repeat(105));
+    }
+
+    private void printTableFooter() {
+        System.out.println("  " + "─".repeat(105));
+    }
+
+    public void addBook(String title, String author, String genre, int year) {
+        Book newBook = new Book(title, author, genre, year);
+        books.add(newBook);              // ArrayList.add() — O(1) amortised
+        System.out.println("\n  ✔  Book added successfully → " + newBook);
+        System.out.println("     Total books in library : " + books.size());
+    }
+
+    public void removeBook(int bookId) {
+        int indexToRemove = -1;
+        for (int i = 0; i < books.size(); i++) {     // linear search by ID
+            if (books.get(i).getBookId() == bookId) {
+                indexToRemove = i;
+                break;
+            }
+        }
+
+        if (indexToRemove != -1) {
+            Book removed = books.remove(indexToRemove); // ArrayList.remove() — shifts elements
+            System.out.println("\n  ✔  Book removed from library → " + removed);
+            System.out.println("     Remaining books          : " + books.size());
+        } else {
+            System.out.println("\n  ✘  No book found with ID: " + bookId);
+        }
+    }
+
+    public void issueBook(int bookId) {
+        for (Book b : books) {                       // enhanced for-loop on ArrayList
+            if (b.getBookId() == bookId) {
+                if (!b.isAvailable()) {
+                    System.out.println("\n  ✘  Book is already issued: " + b);
+                } else {
+                    b.setAvailable(false);
+                    System.out.println("\n  ✔  Book issued successfully → " + b);
+                }
+                return;
+            }
+        }
+        System.out.println("\n  ✘  No book found with ID: " + bookId);
+    }
+
+
+    public void returnBook(int bookId) {
+        for (Book b : books) {
+            if (b.getBookId() == bookId) {
+                if (b.isAvailable()) {
+                    System.out.println("\n  ✘  Book was not issued: " + b);
+                } else {
+                    b.setAvailable(true);
+                    System.out.println("\n  ✔  Book returned successfully → " + b);
+                }
+                return;
+            }
+        }
+        System.out.println("\n  ✘  No book found with ID: " + bookId);
+    }
+
+    public void searchByTitle(String keyword) {
+        System.out.println("\n  🔍  Searching for title containing: \"" + keyword + "\"");
+        ArrayList<Book> results = new ArrayList<>();   // new ArrayList to hold matches
+
+        for (Book b : books) {
+            if (b.getTitle().toLowerCase().contains(keyword.toLowerCase())) {
+                results.add(b);
+            }
+        }
+
+        if (results.isEmpty()) {
+            System.out.println("  ✘  No matching books found.");
+        } else {
+            System.out.println("  Found " + results.size() + " result(s):");
+            printTableHeader();
+            for (Book b : results) b.displayRow();
+            printTableFooter();
+        }
+    }
+
+    public void searchByAuthor(String keyword) {
+        System.out.println("\n  🔍  Searching for author containing: \"" + keyword + "\"");
+        ArrayList<Book> results = new ArrayList<>();
+
+        for (Book b : books) {
+            if (b.getAuthor().toLowerCase().contains(keyword.toLowerCase())) {
+                results.add(b);
+            }
+        }
+
+        if (results.isEmpty()) {
+            System.out.println("  ✘  No matching books found.");
+        } else {
+            System.out.println("  Found " + results.size() + " result(s):");
+            printTableHeader();
+            for (Book b : results) b.displayRow();
+            printTableFooter();
+        }
+    }
+
+
+    public void displayAllBooks() {
+        System.out.println("\n  📚  " + libraryName + "  —  All Books  (" + books.size() + " total)");
+        if (books.isEmpty()) {
+            System.out.println("  Library is empty.\n");
+            return;
+        }
+        printTableHeader();
+        for (Book b : books) b.displayRow();       // iterate over ArrayList
+        printTableFooter();
+    }
+
+    public void displayAvailableBooks() {
+        ArrayList<Book> available = new ArrayList<>();
+        for (Book b : books) {
+            if (b.isAvailable()) available.add(b);
+        }
+
+        System.out.println("\n  📗  Available Books  (" + available.size() + " on shelf)");
+        if (available.isEmpty()) {
+            System.out.println("  No books currently available.\n");
+            return;
+        }
+        printTableHeader();
+        for (Book b : available) b.displayRow();
+        printTableFooter();
+    }
+
+  
+    public void displayStats() {
+        int total    = books.size();
+        int issued   = 0;
+        for (Book b : books) if (!b.isAvailable()) issued++;
+        int available = total - issued;
+
+        System.out.println("\n  📊  Library Statistics");
+        System.out.println("  " + "─".repeat(35));
+        System.out.println("  Total Books      : " + total);
+        System.out.println("  Available        : " + available);
+        System.out.println("  Currently Issued : " + issued);
+        System.out.println("  ArrayList Size   : " + total + " (dynamically managed)");
+        System.out.println("  " + "─".repeat(35));
+    }
+
+    public int getTotalBooks() { return books.size(); }
+}
+
+public class LibraryManagementSystem {
+
+    static void section(String title) {
+        System.out.println("\n\n╔══════════════════════════════════════════════════╗");
+        System.out.printf ("║  %-48s║%n", title);
+        System.out.println("╚══════════════════════════════════════════════════╝");
+    }
+
+    public static void main(String[] args) {
+
+        Library lib = new Library("City Central Library");
+
+        // ── SECTION 1 : Add books ─────────────────────────────
+        section("1. ADDING BOOKS TO THE LIBRARY");
+
+        lib.addBook("Clean Code",                    "Robert C. Martin",   "Technology",   2008);
+        lib.addBook("The Pragmatic Programmer",      "Andrew Hunt",        "Technology",   1999);
+        lib.addBook("Introduction to Algorithms",    "Thomas H. Cormen",   "Computer Sci", 2009);
+        lib.addBook("Design Patterns",               "Gang of Four",       "Software Eng", 1994);
+        lib.addBook("Harry Potter and the Sorcerer", "J.K. Rowling",       "Fantasy",      1997);
+        lib.addBook("To Kill a Mockingbird",         "Harper Lee",         "Fiction",      1960);
+        lib.addBook("The Great Gatsby",              "F. Scott Fitzgerald","Fiction",      1925);
+        lib.addBook("Effective Java",                "Joshua Bloch",       "Technology",   2018);
+        lib.addBook("1984",                          "George Orwell",      "Dystopian",    1949);
+        lib.addBook("Sapiens",                       "Yuval Noah Harari",  "History",      2011);
+
+     
+        section("2. DISPLAY ALL BOOKS (after adding 10)");
+        lib.displayAllBooks();
+
+  
+        section("3. ISSUE BOOKS (IDs 1001, 1003, 1005)");
+        lib.issueBook(1001);
+        lib.issueBook(1003);
+        lib.issueBook(1005);
+
+     
+        section("4. DISPLAY AVAILABLE BOOKS (3 issued)");
+        lib.displayAvailableBooks();
+
+        section("5. SEARCH BY TITLE — keyword: \"java\"");
+        lib.searchByTitle("java");
+
+        section("5b. SEARCH BY TITLE — keyword: \"the\"");
+        lib.searchByTitle("the");
+
+      
+        section("6. SEARCH BY AUTHOR — keyword: \"martin\"");
+        lib.searchByAuthor("martin");
+
+       
+        section("7. RETURN BOOK (ID 1003)");
+        lib.returnBook(1003);
+
+  
+        section("8. REMOVE BOOK FROM LIBRARY (ID 1007)");
+        lib.removeBook(1007);  // The Great Gatsby
+
+        section("9. ADD MORE BOOKS — DEMONSTRATES DYNAMIC RESIZING");
+        System.out.println("\n  ArrayList size BEFORE : " + lib.getTotalBooks());
+        lib.addBook("Atomic Habits",         "James Clear",        "Self-Help",    2018);
+        lib.addBook("The Alchemist",         "Paulo Coelho",       "Fiction",      1988);
+        lib.addBook("Deep Work",             "Cal Newport",        "Productivity", 2016);
+        System.out.println("  ArrayList size AFTER  : " + lib.getTotalBooks());
+        System.out.println("  (ArrayList auto-expanded its internal array — no manual resizing needed!)");
+
+  
+        section("10. EDGE CASE TESTS");
+        System.out.println("\n  a) Issue an already-issued book:");
+        lib.issueBook(1001);
+        System.out.println("\n  b) Return a book that was not issued:");
+        lib.returnBook(1002);
+        System.out.println("\n  c) Search with no matches:");
+        lib.searchByTitle("xyz123");
+        System.out.println("\n  d) Remove a non-existent ID:");
+        lib.removeBook(9999);
+
+     
+        section("11. FINAL LIBRARY STATE");
+        lib.displayAllBooks();
+        lib.displayStats();
+
+        System.out.println("\n  ✔  All operations completed successfully.\n");
+    }
+}
